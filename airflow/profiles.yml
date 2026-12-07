@@ -1,0 +1,7 @@
+crypto_analytics:
+  outputs:
+    dev:
+      type: duckdb
+      path: /opt/airflow/project/crypto_analytics/dev.duckdb
+      threads: 1
+  target: dev

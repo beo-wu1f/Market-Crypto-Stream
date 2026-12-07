@@ -1,0 +1,19 @@
+﻿# Binance WebSocket ingestion and Kafka
+websocket-client==1.9.2
+kafka-python==3.0.13
+requests==2.34.2
+
+# Data processing and analytics
+pandas==3.0.6
+duckdb==1.5.6
+numpy==2.5.3
+
+# Visualization and machine learning
+matplotlib==3.11.2
+scikit-learn==1.9.1
+
+# Excel output
+openpyxl==3.1.5
+
+# AWS S3 integration
+boto3==1.43.127
