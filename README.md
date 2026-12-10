@@ -1,143 +1,241 @@
 # Market-Crypto-Stream
 
-A real-time cryptocurrency data engineering project built around Binance market streams, Apache Kafka, Python, SQLite, Parquet, DuckDB, dbt, and Apache Airflow.
+A real-time cryptocurrency data engineering pipeline built around Binance market streams, Apache Kafka, Python, and a modern analytical stack.
 
-The project captures live trade and order-book events, processes and persists them, and builds analytical datasets for market microstructure exploration.
+**Market-Crypto-Stream** captures live `BTCUSDT` trade and order-book events, streams them through Kafka, reconstructs and persists market data, and transforms the collected data into analytical datasets using Parquet, DuckDB, and dbt.
+
+The project brings together real-time ingestion, event streaming, data persistence, analytical engineering, automated data-quality testing, orchestration, visualization, and cloud storage in one end-to-end portfolio project.
+
+---
+
+## Project at a Glance
+
+| Area | Implementation |
+| :--- | :--- |
+| **Market data source** | Binance WebSocket API |
+| **Streaming platform** | Apache Kafka |
+| **Ingestion and processing** | Python |
+| **Operational storage** | SQLite |
+| **Analytical storage** | Parquet |
+| **Query engine** | DuckDB |
+| **Transformation framework** | dbt |
+| **Orchestration** | Apache Airflow |
+| **Data visualization** | Power BI, Matplotlib |
+| **Cloud storage** | AWS S3 |
+| **Cloud integration** | Boto3, IAM role assumption |
+
+---
 
 ## Architecture
 
 ```text
-Binance WebSocket Streams
-        |
-        v
-Python Producers
-- Trade events
-- Order-book events
-        |
-        v
-Apache Kafka
-- crypto-trades
-- Order-book event topic
-        |
-        v
-Python Consumers
-- Trade persistence
-- Order-book reconstruction
-- Analytics processing
-        |
-        v
-SQLite
-- Trades
-- Order-book snapshots
-- Order-book levels
-        |
-        v
-Parquet Data Exports
-        |
-        v
-DuckDB Analytics
-        |
-        v
-dbt Models and Data Quality Tests
-        |
-        v
-Reports, Visualizations, and Power BI
+                 BINANCE MARKET STREAMS
+                  Trades and Order Book
+                           |
+                           v
+                   PYTHON PRODUCERS
+                  Event normalization
+                           |
+                           v
+                     APACHE KAFKA
+                  -------------------
+                   crypto-trades
+                   crypto-orderbook
+                  -------------------
+                           |
+                           v
+                   PYTHON CONSUMERS
+                  -------------------
+                   Trade persistence
+                   Order-book reconstruction
+                   Analytics processing
+                  -------------------
+                           |
+                           v
+                        SQLITE
+                  -------------------
+                   Crypto trades
+                   Order-book snapshots
+                   Order-book levels
+                  -------------------
+                           |
+                           v
+                    PARQUET EXPORTS
+                           |
+                           v
+                     DUCKDB
+                  Analytical queries
+                           |
+                           v
+                       dbt
+                  -------------------
+                   Staging models
+                   Mart models
+                   SQL data-quality tests
+                  -------------------
+                           |
+                           v
+                  ANALYTICS AND REPORTS
+                  -------------------
+                   Power BI
+                   Matplotlib
+                   Coverage reports
+                  -------------------
+                           |
+                           v
+                    AWS S3 STORAGE
 ```
 
-## Main Components
+Apache Airflow orchestrates the analytical workflows.
 
-### Real-Time Ingestion
-Python WebSocket producers connect to Binance market streams, normalize incoming events, and publish them to Kafka.
+## System Walkthrough
 
-### Event Streaming
-Kafka separates ingestion from downstream processing, allowing multiple consumers to work independently with the same event streams.
+### 1. Real-Time Market Data Ingestion
+Python producers connect to Binance WebSocket streams and continuously receive market events.
 
-### Persistence and Order-Book Processing
-Python consumers persist trade and order-book data into SQLite. The order-book processing components maintain a reconstructed book, handle synchronization, and store snapshots and levels.
+Incoming trade and order-book messages are normalized into structured events and serialized as JSON before being published to Kafka.
 
-### Analytical Data Pipeline
-Data is exported from SQLite to Parquet. DuckDB is used to calculate trade activity, order-book metrics, and combined market metrics.
+### 2. Event Streaming with Apache Kafka
+Kafka acts as the central event broker, separating ingestion from downstream processing.
 
-### dbt Analytics
-The dbt project contains staging and mart models, along with custom SQL data-quality tests for market data consistency and order-book integrity.
+The project uses two topics:
+- `crypto-trades` — individual trade events.
+- `crypto-orderbook` — order-book depth updates.
 
-### Orchestration
-Apache Airflow provides DAGs for running the dbt build and generating data-coverage reports.
+Independent consumers can subscribe to these streams and perform different processing tasks without coupling the producers to individual applications.
 
-### Cloud Integration
-The project includes an AWS S3 integration using Boto3 and an IAM role-based access workflow. The implemented cloud showcase uses S3 for storing analytical data.
+### 3. Order-Book Reconstruction
+A dedicated Python component maintains an in-memory order book using Binance snapshots and incremental depth updates.
 
-## Technology Stack
+It handles snapshot synchronization, update sequencing, gap detection, and resynchronization.
 
-- Python
-- Binance WebSocket API
-- Apache Kafka
-- Docker Compose
-- SQLite
-- Parquet
-- DuckDB
-- dbt
-- Apache Airflow
-- pandas and NumPy
-- Matplotlib
-- scikit-learn
-- Power BI
-- AWS S3 and Boto3
+The reconstructed order book is used to calculate and persist:
+- Best bid and ask prices
+- Mid-price and bid-ask spread
+- Bid and ask depth
+- Order-book imbalance
+- Individual order-book price levels
+
+### 4. Data Persistence and Parquet Exports
+SQLite stores the collected trades, order-book snapshots, and order-book levels.
+
+The data is exported into Parquet files for analytical processing. Validation scripts check data integrity before the files are used downstream.
+
+### 5. Analytical Engineering with DuckDB and dbt
+DuckDB provides the analytical query layer over the exported datasets.
+
+The dbt project organizes transformations into staging views and analytical mart tables.
+
+Custom SQL data-quality tests validate market data consistency, calculations, timestamps, order-book integrity, and analytical relationships.
+
+**Current dbt build results:**
+- 7 models
+- 73 data-quality tests
+- 80 successful build operations
+- 0 errors and 0 warnings in the recorded successful build
+
+### 6. Workflow Orchestration with Apache Airflow
+Apache Airflow provides two manually triggered workflows:
+- `crypto_analytics_dbt` — executes the dbt analytical build.
+- `crypto_coverage_report` — generates data-coverage reports.
+
+The local orchestration environment uses Docker Compose.
+
+### 7. Cloud Storage with AWS
+The project extends the local data pipeline with an AWS S3 storage integration implemented using Python and Boto3.
+
+The cloud workflow demonstrates how locally generated analytical datasets can be uploaded to private cloud storage and verified programmatically.
+
+**Implemented capabilities:**
+- S3 bucket configured with public access blocked.
+- Server-side encryption using SSE-S3.
+- Dedicated IAM user, policy, and role for controlled access.
+- IAM role assumption using AWS STS.
+- Boto3-based uploads and object verification.
+- Storage inventory reporting across S3 prefixes.
+
+The bucket organizes objects under four prefixes:
+- `raw/`
+- `processed/`
+- `analytics/`
+- `reports/`
+
+The implementation uses role-based access rather than embedding AWS credentials in application code.
+
+This is a working cloud integration, while larger production infrastructure such as managed Kafka, container orchestration, and cloud data warehouses remains outside the deployed scope.
+
+## Analytical Visualizations
+The project includes visual analysis of the collected `BTCUSDT` market data:
+- Mid-price movement over the longest continuous observation interval
+- Trade activity and volume
+- Trade volume versus price movement
+- Trade pressure versus order-book pressure
+- Aggressive trade imbalance
+- Order-book imbalance
+
+The generated analytical figures are available in the `images/` directory.
+
+---
+
+## Machine Learning Experiments
+The repository also includes exploratory machine-learning work using `scikit-learn`.
+
+These experiments include:
+- Market direction prediction
+- Return prediction
+- ML dataset construction
+- Target analysis and validation
+
+These are exploratory components rather than the central focus of the streaming pipeline.
+
+---
 
 ## Repository Structure
 
 ```text
 Market-Crypto-Stream/
-├── airflow/              # Airflow DAGs and local orchestration setup
-├── cloud/                # AWS S3 integration
-├── crypto_analytics/     # dbt models, tests, and analytics utilities
-├── docs/                 # Architecture and deployment documentation
-├── images/               # Analytical visualizations
-├── reports/              # Data coverage reports
-├── scripts/              # Parquet export and validation utilities
-├── src/                  # Producers, consumers, and analysis code
-├── docker-compose.yml    # Local Kafka setup
-└── requirements.txt      # Python dependencies
+│
+├── airflow/                  # Airflow DAGs and Docker setup
+├── cloud/                    # AWS S3 and Boto3 integration
+├── crypto_analytics/         # dbt models, tests and utilities
+├── docs/                     # Architecture and implementation docs
+├── images/                   # Screenshots and analytical figures
+├── reports/                  # Data coverage and test reports
+├── scripts/                  # Parquet export and validation
+├── src/                      # Producers, consumers and processing
+│
+├── docker-compose.yml        # Local Kafka infrastructure
+├── requirements.txt          # Python dependencies
+├── .gitignore
+└── README.md
 ```
 
-> Local databases, generated datasets, credentials, and environment files are excluded from version control.
-
-## Analytical Visualizations
-
-The project includes visual analysis of:
-
-- BTCUSDT mid-price movement
-- Trade activity and volume
-- Trade pressure versus order-book pressure
-- Aggressive trade imbalance
-- Order-book imbalance
-
-See the `images/` directory for the generated figures.
-
-## Cloud Showcase
-
-The AWS implementation demonstrates:
-
-- S3 storage for analytical datasets
-- Private bucket configuration
-- Server-side encryption
-- IAM permissions and role assumption
-- Boto3-based upload and verification
-- Storage inventory generation
-
-The repository documents the implemented AWS resources and distinguishes them from production architecture proposals.
-
 ## Documentation
+Further technical details are available in the `docs/` directory:
+- Cloud Architecture
+- AWS Implementation
+- Deployment Guide
+- Machine Learning Findings
 
-Additional documentation is available in `docs/`:
+The dbt project also has its own `README`.
 
-- Cloud architecture
-- AWS implementation
-- Deployment guide
-- Machine-learning findings
+---
+
+## Technology Stack
+- **Languages and processing:** Python, SQL, pandas, NumPy
+- **Streaming and infrastructure:** Binance WebSocket API, Apache Kafka, Docker Compose
+- **Storage and analytics:** SQLite, Parquet, DuckDB
+- **Transformation and orchestration:** dbt, Apache Airflow
+- **Visualization and machine learning:** Power BI, Matplotlib, scikit-learn
+- **Cloud:** AWS S3, IAM, Boto3
+
+---
 
 ## Project Scope
+**Market-Crypto-Stream** is a practical data engineering and portfolio project built around real cryptocurrency market data.
 
-This repository is a learning and portfolio project focused on practical data engineering: streaming ingestion, event processing, persistence, analytical transformations, data-quality validation, orchestration, and cloud storage.
+It demonstrates the integration of streaming ingestion, event-driven processing, order-book reconstruction, analytical storage, SQL transformations, data-quality validation, workflow orchestration, visualization, and cloud storage.
 
-The local Kafka and Airflow configurations are intended for demonstration and development, not production deployment.
+The Kafka and Airflow configurations are designed for local development and demonstration. They are not intended to represent a production-scale deployment.
+
+Local databases, generated datasets, credentials, and environment files are excluded from version control.
