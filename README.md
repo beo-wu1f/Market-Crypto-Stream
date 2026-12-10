@@ -102,6 +102,8 @@ The project uses two topics:
 - `crypto-trades` — individual trade events.
 - `crypto-orderbook` — order-book depth updates.
 
+![kafa powershell screenshot](images/kafka-live-stream.png)
+
 Independent consumers can subscribe to these streams and perform different processing tasks without coupling the producers to individual applications.
 
 ### 3. Order-Book Reconstruction
@@ -141,6 +143,8 @@ Apache Airflow provides two manually triggered workflows:
 
 The local orchestration environment uses Docker Compose.
 
+![dags creenshot](images/airflow-dags.png)
+
 ### 7. Cloud Storage with AWS
 The project extends the local data pipeline with an AWS S3 storage integration implemented using Python and Boto3.
 
@@ -164,6 +168,8 @@ The implementation uses role-based access rather than embedding AWS credentials 
 
 This is a working cloud integration, while larger production infrastructure such as managed Kafka, container orchestration, and cloud data warehouses remains outside the deployed scope.
 
+![aws s3 screenshot](images/aws-s3-upload.png)
+
 ## Analytical Visualizations
 The project includes visual analysis of the collected `BTCUSDT` market data:
 - Mid-price movement over the longest continuous observation interval
@@ -174,6 +180,8 @@ The project includes visual analysis of the collected `BTCUSDT` market data:
 - Order-book imbalance
 
 The generated analytical figures are available in the `images/` directory.
+
+![power bi screenshot](images/power-bi-dashboard.png)
 
 ---
 
