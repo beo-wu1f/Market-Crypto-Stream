@@ -28,65 +28,8 @@ The project brings together real-time ingestion, event streaming, data persisten
 
 ## Architecture
 
-```text
-                 BINANCE MARKET STREAMS
-                  Trades and Order Book
-                           |
-                           v
-                   PYTHON PRODUCERS
-                  Event normalization
-                           |
-                           v
-                     APACHE KAFKA
-                  -------------------
-                   crypto-trades
-                   crypto-orderbook
-                  -------------------
-                           |
-                           v
-                   PYTHON CONSUMERS
-                  -------------------
-                   Trade persistence
-                   Order-book reconstruction
-                   Analytics processing
-                  -------------------
-                           |
-                           v
-                        SQLITE
-                  -------------------
-                   Crypto trades
-                   Order-book snapshots
-                   Order-book levels
-                  -------------------
-                           |
-                           v
-                    PARQUET EXPORTS
-                           |
-                           v
-                     DUCKDB
-                  Analytical queries
-                           |
-                           v
-                       dbt
-                  -------------------
-                   Staging models
-                   Mart models
-                   SQL data-quality tests
-                  -------------------
-                           |
-                           v
-                  ANALYTICS AND REPORTS
-                  -------------------
-                   Power BI
-                   Matplotlib
-                   Coverage reports
-                  -------------------
-                           |
-                           v
-                    AWS S3 STORAGE
-```
+![market_architecture_overview](images/Market-Crypto-Stream.png)
 
-Apache Airflow orchestrates the analytical workflows.
 
 ## System Walkthrough
 
